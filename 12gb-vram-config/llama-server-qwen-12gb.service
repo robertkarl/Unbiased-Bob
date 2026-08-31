@@ -1,0 +1,43 @@
+[Unit]
+Description=llama-server — Qwen 3.5 9B 12 GB VRAM baseline Systemd SAMPLE
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USER
+Group=YOUR_USER
+WorkingDirectory=/home/YOUR_USER
+
+EnvironmentFile=-/etc/default/llama-server-qwen-12gb
+Environment=CUDA_VISIBLE_DEVICES=0
+
+ExecStart=/home/YOUR_USER/bin/llama-server \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --alias qwen3.5-9b-local \
+  --model /home/YOUR_USER/models/qwen3.5-9b/Qwen3.5-9B-Q4_K_M.gguf \
+  --model-draft /home/YOUR_USER/models/qwen3.5-9b/Qwen3.5-9B-MTP-Q4_K_M.gguf \
+  --spec-type draft-mtp \
+  --spec-draft-n-max 2 \
+  --n-gpu-layers 99 \
+  --flash-attn on \
+  --ctx-size 100000 \
+  --parallel 1 \
+  --kv-unified \
+  --cache-type-k q4_0 \
+  --cache-type-v q4_0 \
+  --reasoning on \
+  --reasoning-budget 1024 \
+  --temp 0.6 \
+  --top-p 0.95 \
+  --top-k 64 \
+  --min-p 0 \
+  --presence-penalty 0
+
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

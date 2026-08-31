@@ -1,0 +1,22 @@
+llama-server \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --alias qwen3.5-9b-local \
+  --model /mnt/models/Qwen3.5-9B-Q4_K_M.gguf \
+  --model-draft /mnt/models/Qwen3.5-9B-MTP-Q4_K_M.gguf \
+  --spec-type draft-mtp \
+  --spec-draft-n-max 2 \
+  --n-gpu-layers 99 \
+  --flash-attn on \
+  --ctx-size 100000 \
+  --parallel 1 \
+  --kv-unified \
+  --cache-type-k q4_0 \
+  --cache-type-v q4_0 \
+  --reasoning on \
+  --reasoning-budget 1024 \
+  --temp 0.6 \
+  --top-p 0.95 \
+  --top-k 64 \
+  --min-p 0 \
+  --presence-penalty 0
