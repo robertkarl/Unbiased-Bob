@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset=utf-8>
+<title>16 GB envelope — interactive pareto</title>
+<style>
+ :root { --bg:#fff; --fg:#1b1f23; --mut:#6a737d; --line:#e1e4e8; --hi:#f6f8fa; }
+ @media (prefers-color-scheme:dark) {
+   :root { --bg:#0d1117; --fg:#c9d1d9; --mut:#8b949e; --line:#30363d; --hi:#161b22; } }
+ body { margin:0; padding:22px; background:var(--bg); color:var(--fg);
+   font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif }
+ h1 { font-size:20px; margin:0 0 3px }
+ .sub { color:var(--mut); font-size:13px; margin-bottom:14px }
+ .row { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap }
+ svg { background:var(--bg); border:1px solid var(--line); border-radius:8px; flex:1 1 660px; min-width:0 }
+ .grid { stroke:var(--line); stroke-width:1 }
+ .tick { fill:var(--mut); font-size:11px }
+ .axis { fill:var(--fg); font-size:12.5px }
+ #frontier { fill:none; stroke:#888; stroke-width:2; stroke-dasharray:7 5; opacity:.85 }
+ /* 16 GB-only frontier: always drawn, never dimmed by focus. */
+ #frontier16 { fill:none; stroke:#2E7D32; stroke-width:2.4; stroke-dasharray:2 4;
+   stroke-linecap:round; opacity:.95 }
+ .lbl { fill:var(--c); stroke:var(--bg); stroke-width:3.4; paint-order:stroke fill;
+   font-size:10.5px; font-weight:700; pointer-events:none; letter-spacing:-.1px }
+ .pt > *:not(.lbl) { fill:var(--c); stroke:var(--bg); stroke-width:2.5; cursor:pointer;
+            transition:opacity .14s, transform .14s; transform-box:fill-box; transform-origin:center }
+ .pt:hover > *:not(.lbl) { transform:scale(1.28) }
+ .pt:focus { outline:none }
+ body.focused .pt > * { opacity:.16 }
+ body.focused .pt.on > * { opacity:1 }
+ body.focused .pt.on > *:not(.lbl) { transform:scale(1.34) }
+ #panel { flex:0 0 310px; border:1px solid var(--line); border-radius:8px; padding:14px 16px;
+   background:var(--hi); max-height:600px; overflow:auto }
+ #panel h3 { margin:0 0 3px; font-size:14.5px }
+ #panel .hint { color:var(--mut); font-size:12.5px }
+ table { border-collapse:collapse; width:100%; margin-top:10px }
+ td { padding:3px 0; border-bottom:1px solid var(--line); font-size:12.5px; vertical-align:top }
+ td.k { color:var(--mut); white-space:nowrap; padding-right:10px; width:40% }
+ td.v { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; word-break:break-word }
+ .hdr { display:flex; align-items:center; gap:7px }
+ .dot { width:11px; height:11px; border-radius:50%; flex:0 0 auto }
+ .sq { border-radius:2px }
+ .stat { display:flex; gap:14px; margin:8px 0 2px; flex-wrap:wrap }
+ .stat b { font-size:17px; display:block }
+ .stat span { color:var(--mut); font-size:11px; text-transform:uppercase; letter-spacing:.03em }
+ #tip { position:fixed; pointer-events:none; opacity:0; transition:opacity .1s;
+   background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:9px 11px;
+   font-size:12px; box-shadow:0 5px 22px rgba(0,0,0,.20); max-width:330px; z-index:9 }
+ #tip table { margin-top:5px }
+ #tip td { border:0; padding:1.5px 0 }
+ .lg { display:flex; gap:16px; color:var(--mut); font-size:12px; margin-top:9px; flex-wrap:wrap }
+ .lg i { font-style:normal; display:inline-flex; align-items:center; gap:5px }
+ button { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px;
+   padding:4px 9px; font-size:12px; cursor:pointer; margin-top:9px }
+</style>
+<h1>16 GB envelope — interactive pareto</h1>
+<div class=sub>83 tasks · click a point to focus · hover for full config ·
+ frontier stays drawn</div>
+<div class=row>
+<svg viewBox="0 0 1000 620" id=plot><line class=grid x1="78" y1="558.0" x2="966" y2="558.0"/><text class=tick x="68" y="562.0" text-anchor="end">0.07</text><line class=grid x1="78" y1="469.3" x2="966" y2="469.3"/><text class=tick x="68" y="473.3" text-anchor="end">0.22</text><line class=grid x1="78" y1="380.7" x2="966" y2="380.7"/><text class=tick x="68" y="384.7" text-anchor="end">0.36</text><line class=grid x1="78" y1="292.0" x2="966" y2="292.0"/><text class=tick x="68" y="296.0" text-anchor="end">0.50</text><line class=grid x1="78" y1="203.3" x2="966" y2="203.3"/><text class=tick x="68" y="207.3" text-anchor="end">0.64</text><line class=grid x1="78" y1="114.7" x2="966" y2="114.7"/><text class=tick x="68" y="118.7" text-anchor="end">0.79</text><line class=grid x1="78" y1="26.0" x2="966" y2="26.0"/><text class=tick x="68" y="30.0" text-anchor="end">0.93</text><line class=grid x1="78.0" y1="26" x2="78.0" y2="558"/><text class=tick x="78.0" y="578" text-anchor="middle">0</text><line class=grid x1="211.6" y1="26" x2="211.6" y2="558"/><text class=tick x="211.6" y="578" text-anchor="middle">2</text><line class=grid x1="345.1" y1="26" x2="345.1" y2="558"/><text class=tick x="345.1" y="578" text-anchor="middle">4</text><line class=grid x1="478.7" y1="26" x2="478.7" y2="558"/><text class=tick x="478.7" y="578" text-anchor="middle">6</text><line class=grid x1="612.2" y1="26" x2="612.2" y2="558"/><text class=tick x="612.2" y="578" text-anchor="middle">8</text><line class=grid x1="745.8" y1="26" x2="745.8" y2="558"/><text class=tick x="745.8" y="578" text-anchor="middle">10</text><line class=grid x1="879.3" y1="26" x2="879.3" y2="558"/><text class=tick x="879.3" y="578" text-anchor="middle">12</text><polyline id="frontier" points="405.1,68.0 439.2,41.6"/><polyline id="frontier16" points="534.2,83.1 559.5,64.7 559.7,52.7"/><g class="pt" data-i="0" style="--c:#2E7D32" tabindex="0"><circle cx="559.7" cy="52.7" r="9"/><text class="lbl" x="573.7" y="56.7" text-anchor="start">Qwen3.6-27B IQ3_XXS 128k</text></g><g class="pt" data-i="1" style="--c:#00695C" tabindex="0"><circle cx="753.3" cy="62.6" r="9"/><text class="lbl" x="767.3" y="66.6" text-anchor="start">Glimmer 30B IQ3_XXS 128k q8KV +dflash</text></g><g class="pt" data-i="2" style="--c:#1565C0" tabindex="0"><circle cx="559.5" cy="64.7" r="9"/><text class="lbl" x="545.5" y="68.7" text-anchor="end">GSQ-RCO 3.8-27B IQ3_XXS 128k</text></g><g class="pt" data-i="3" style="--c:#6A1B9A" tabindex="0"><circle cx="534.2" cy="83.1" r="9"/><text class="lbl" x="548.2" y="87.1" text-anchor="start">Qwen3.6-35B-A3B IQ3_XXS 256k</text></g><g class="pt" data-i="4" style="--c:#EF6C00" tabindex="0"><circle cx="615.0" cy="90.2" r="9"/><text class="lbl" x="629.0" y="110.2" text-anchor="start">Qwen3.8-27B Q3_K_M 96k</text></g><g class="pt" data-i="5" style="--c:#C62828" tabindex="0"><circle cx="885.3" cy="151.9" r="9"/><text class="lbl" x="899.3" y="155.9" text-anchor="start">Ridge 3.8-27B 3.7bpw 96k</text></g><g class="pt" data-i="6" style="--c:#8D6E63" tabindex="0"><circle cx="629.3" cy="176.7" r="9"/><text class="lbl" x="643.3" y="180.7" text-anchor="start">Qwen3.5-9B Q6_K 256k</text></g><g class="pt" data-i="7" style="--c:#F06292" tabindex="0"><circle cx="592.3" cy="205.3" r="9"/><text class="lbl" x="606.3" y="209.3" text-anchor="start">HauhauCS 35B-A3B IQ2_M 256k</text></g><g class="pt" data-i="8" style="--c:#E53935" tabindex="0"><circle cx="868.7" cy="539.3" r="9"/><text class="lbl" x="854.7" y="543.3" text-anchor="end">Huihui abliterated 35B-A3B Q2_K 256k</text></g><g class="pt" data-i="9" style="--c:#00838F" tabindex="0"><rect x="431.2" y="33.6" width="16" height="16" rx="2"/><text class="lbl" x="453.2" y="45.6" text-anchor="start">Qwen3.6-27B IQ4_XS+MTP 128k</text></g><g class="pt" data-i="10" style="--c:#AD1457" tabindex="0"><rect x="397.1" y="60.0" width="16" height="16" rx="2"/><text class="lbl" x="391.1" y="72.0" text-anchor="end">Qwen3.6-35B-A3B IQ4_XS+MTP 256k</text></g><text class=axis x="522.0" y="606" text-anchor="middle">wall-clock hours (lower is better)</text><text class=axis transform="translate(20,292.0) rotate(-90)" text-anchor="middle">mean score (higher is better)</text></svg>
+<div id=panel><h3>No arm selected</h3>
+ <div class=hint>Click any point to pin its configuration here. Hover to preview without pinning.</div>
+ <button id=clr style="display:none">clear focus</button></div>
+</div>
+<div class=lg>
+ <i><svg width=13 height=13><circle cx=6.5 cy=6.5 r=6 fill="#555"/></svg> 16 GB envelope</i>
+ <i><svg width=13 height=13><rect width=13 height=13 rx=2 fill="#555"/></svg> 24 GB reference</i>
+ <i><svg width=26 height=10><line x1=0 y1=5 x2=26 y2=5 stroke="#888" stroke-width=2 stroke-dasharray="7 5"/></svg> frontier (all arms)</i>
+ <i><svg width=26 height=10><line x1=0 y1=5 x2=26 y2=5 stroke="#2E7D32" stroke-width=2.4 stroke-dasharray="2 4" stroke-linecap=round/></svg> frontier (16 GB only)</i>
+</div>
+<div id=tip></div>
+<script>
+const PTS = [{"label": "Qwen3.6-27B IQ3_XXS 128k", "env": 16, "colour": "#2E7D32", "score": 0.8857934595524957, "hours": 7.21386111111111, "to": 6, "imputed": 0, "tok": 12602, "cfg": {"results dir": "results_env16gb_baseline_qwen36_iq3xxs", "model": "qwen3.6-27b", "family / params": "qwen3.6 \u00b7 27b", "quant": "UD-IQ3_XXS", "context": "131,072 (128k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "14,566 MiB", "harness": "pi 0.79.3", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "069b939cc201"}, "front": false, "front16": true, "x": 559.7, "y": 52.7, "lx": 573.7, "ly": 56.7, "lanchor": "start"}, {"label": "Glimmer 30B IQ3_XXS 128k q8KV +dflash", "env": 16, "colour": "#00695C", "score": 0.8698409638554216, "hours": 10.112222222222222, "to": 10, "imputed": 0, "tok": 14345, "cfg": {"results dir": "results_env16gb_glimmer_iq3xxs_3090ti", "model": "muse-glimmer-30b", "family / params": "muse-glimmer \u00b7 28b", "quant": "UD-IQ3_XXS", "context": "131,072 (128k)", "KV cache": "q8_0 / q8_0", "peak VRAM": "15,114 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 1.0, "top_k / top_p": "64 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 3090 Ti", "host": "192.168.50.4 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "ebbf05e248d7"}, "delta": -1.5952495697074003, "ci": [-6.882839931153183, 3.5619621342512913], "wlt": [10, 11, 62], "front": false, "front16": false, "x": 753.3, "y": 62.6, "lx": 767.3, "ly": 66.6, "lanchor": "start"}, {"label": "GSQ-RCO 3.8-27B IQ3_XXS 128k", "env": 16, "colour": "#1565C0", "score": 0.8665024096385542, "hours": 7.210472222222222, "to": 8, "imputed": 0, "tok": 18862, "cfg": {"results dir": "results_env16gb_gsqrco_iq3xxs_4090", "model": "gsqrco-27b", "family / params": "gsqrco \u00b7 27b", "quant": "GSQ-RCO-IQ3_XXS", "context": "131,072 (128k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "14,588 MiB", "harness": "pi 0.79.3", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "medium", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "cfa90d9cb827"}, "delta": -1.9291049913941478, "ci": [-7.087779690189329, 2.689449225473322], "wlt": [8, 8, 67], "front": false, "front16": true, "x": 559.5, "y": 64.7, "lx": 545.5, "ly": 68.7, "lanchor": "end"}, {"label": "Qwen3.6-35B-A3B IQ3_XXS 256k", "env": 16, "colour": "#6A1B9A", "score": 0.8369934595524957, "hours": 6.832111111111111, "to": 10, "imputed": 0, "tok": 18310, "cfg": {"results dir": "results_env16gb_moe35b_a3b_3090ti", "model": "qwen3.6-35b-a3b", "family / params": "qwen3.6 \u00b7 35b-a3b", "quant": "UD-IQ3_XXS", "context": "262,144 (256k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "14,852 MiB", "harness": "pi 0.79.3", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 3090 Ti", "host": "192.168.50.4 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "7b585e40773f"}, "delta": -4.88, "ci": [-9.427710843373493, -0.9332530120481923], "wlt": [3, 13, 67], "front": false, "front16": true, "x": 534.2, "y": 83.1, "lx": 548.2, "ly": 87.1, "lanchor": "start"}, {"label": "Qwen3.8-27B Q3_K_M 96k", "env": 16, "colour": "#EF6C00", "score": 0.8255901893287435, "hours": 8.041583333333334, "to": 12, "imputed": 1, "tok": 11851, "cfg": {"results dir": "results_env16gb_qwen38_27b_q3km_4090", "model": "qwen3.8-27b", "family / params": "qwen3.8 \u00b7 27b", "quant": "Q3_K_M", "context": "98,304 (96k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "15,344 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "medium", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "ebbf05e248d7"}, "delta": -6.020327022375215, "ci": [-11.909638554216867, -0.8032530120481928], "wlt": [7, 13, 63], "front": false, "front16": false, "x": 615.0, "y": 90.2, "lx": 629.0, "ly": 110.2, "lanchor": "start"}, {"label": "Ridge 3.8-27B 3.7bpw 96k", "env": 16, "colour": "#C62828", "score": 0.7263745266781412, "hours": 12.088861111111111, "to": 24, "imputed": 0, "tok": 15313, "cfg": {"results dir": "results_env16gb_ridge_3090ti_96k", "model": "ridge-27b", "family / params": "ridge \u00b7 27b", "quant": "MIX-3.7BPW", "context": "98,304 (96k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "14,768 MiB", "harness": "pi 0.79.3", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "medium", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 3090 Ti", "host": "192.168.50.4 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "c5127deea8ff"}, "delta": -15.941893287435455, "ci": [-23.687796901893286, -9.152409638554216], "wlt": [3, 23, 57], "front": false, "front16": false, "x": 885.3, "y": 151.9, "lx": 899.3, "ly": 155.9, "lanchor": "start"}, {"label": "Qwen3.5-9B Q6_K 256k", "env": 16, "colour": "#8D6E63", "score": 0.6866132530120482, "hours": 8.255805555555556, "to": 16, "imputed": 2, "tok": 32840, "cfg": {"results dir": "results_env16gb_qwen35_9b_q6k_4090", "model": "qwen3.5-9b", "family / params": "qwen3.5 \u00b7 9b", "quant": "Q6_K", "context": "262,144 (256k)", "KV cache": "q8_0 / q8_0", "peak VRAM": "14,732 MiB", "harness": "pi 0.79.3", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "7b585e40773f"}, "delta": -19.91802065404475, "ci": [-27.131824440619624, -13.467900172117039], "wlt": [3, 32, 48], "front": false, "front16": false, "x": 629.3, "y": 176.7, "lx": 643.3, "ly": 180.7, "lanchor": "start"}, {"label": "HauhauCS 35B-A3B IQ2_M 256k", "env": 16, "colour": "#F06292", "score": 0.6406785636050696, "hours": 7.7012777777777774, "to": 14, "imputed": 0, "tok": 29669, "cfg": {"results dir": "results_env16gb_hauhau_iq2m", "model": "hauhau-qwen3.6-35b-a3b", "family / params": "hauhau-qwen3.6 \u00b7 35b-a3b", "quant": "IQ2_M", "context": "262,144 (256k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "13,704 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "1c7384e8ae4f"}, "delta": -24.511489594742606, "ci": [-32.34927710843373, -16.996352683461115], "wlt": [2, 36, 45], "front": false, "front16": false, "x": 592.3, "y": 205.3, "lx": 606.3, "ly": 209.3, "lanchor": "start"}, {"label": "Huihui abliterated 35B-A3B Q2_K 256k", "env": 16, "colour": "#E53935", "score": 0.10391566265060241, "hours": 11.841222222222223, "to": 28, "imputed": 0, "tok": 31342, "cfg": {"results dir": "results_env16gb_huihui_q2k", "model": "huihui-qwen3.6-35b-a3b", "family / params": "huihui-qwen3.6 \u00b7 35b-a3b", "quant": "Q2_K", "context": "262,144 (256k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "14,832 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 3090 Ti", "host": "192.168.50.4 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "1c7384e8ae4f"}, "delta": -78.18777969018933, "ci": [-84.97292025243833, -71.01170395869191], "wlt": [1, 76, 6], "front": false, "front16": false, "x": 868.7, "y": 539.3, "lx": 854.7, "ly": 543.3, "lanchor": "end"}, {"label": "Qwen3.6-27B IQ4_XS+MTP 128k", "env": 24, "colour": "#00838F", "score": 0.9036963855421687, "hours": 5.408222222222221, "to": 4, "imputed": 0, "tok": 14033, "cfg": {"results dir": "results_q4ref_qwen36_27b_iq4_4090", "model": "qwen3.6-27b", "family / params": "qwen3.6 \u00b7 27b", "quant": "IQ4_XS", "context": "131,072 (128k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "19,124 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 4090", "host": "192.168.50.151 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "ddfaf9846967"}, "delta": 1.790292598967298, "ci": [-1.836746987951807, 5.5843373493975905], "wlt": [8, 7, 68], "front": true, "front16": false, "x": 439.2, "y": 41.6, "lx": 453.2, "ly": 45.6, "lanchor": "start"}, {"label": "Qwen3.6-35B-A3B IQ4_XS+MTP 256k", "env": 24, "colour": "#AD1457", "score": 0.8611484431231419, "hours": 4.897861111111111, "to": 3, "imputed": 0, "tok": 17786, "cfg": {"results dir": "results_q4ref_qwen36_35b_a3b_iq4_3090ti", "model": "qwen3.6-35b-a3b", "family / params": "qwen3.6 \u00b7 35b-a3b", "quant": "UD-IQ4_XS", "context": "262,144 (256k)", "KV cache": "q4_0 / q4_0", "peak VRAM": "20,614 MiB", "harness": "pi 0.85.1", "reasoning": "on \u00b7 budget 8192", "reasoning_effort": "(unset)", "temperature": 0.6, "top_k / top_p": "20 / 0.95", "min_p": 0.0, "repeat penalty": 1.0, "GPU": "NVIDIA GeForce RTX 3090 Ti", "host": "192.168.50.4 (vm)", "backend": "cuda", "bash timeout": "120 s", "regina commit": "ddfaf9846967"}, "delta": -2.464501642935377, "ci": [-8.026352683461118, 2.6126834611171965], "wlt": [8, 12, 63], "front": true, "front16": false, "x": 405.1, "y": 68.0, "lx": 391.1, "ly": 72.0, "lanchor": "end"}];
+const panel = document.getElementById('panel'), tip = document.getElementById('tip');
+const clr = document.getElementById('clr');
+let pinned = null;
+
+const rows = o => Object.entries(o).map(([k,v]) =>
+  `<tr><td class=k>${k}</td><td class=v>${v===null||v===undefined?'—':v}</td></tr>`).join('');
+
+function card(p, full) {
+  const d = p.delta === undefined ? 'baseline'
+    : `${p.delta>=0?'+':''}${p.delta.toFixed(2)} pp · CI [${p.ci[0].toFixed(2)}, ${p.ci[1].toFixed(2)}]`;
+  const wlt = p.wlt ? `${p.wlt[0]}/${p.wlt[1]}/${p.wlt[2]}` : '—';
+  return `<div class=hdr><span class="dot ${p.env===24?'sq':''}" style="background:${p.colour}"></span>
+    <h3>${p.label}</h3></div>
+   <div class=stat>
+     <div><b>${p.score.toFixed(3)}</b><span>mean score</span></div>
+     <div><b>${p.hours.toFixed(2)} h</b><span>wall-clock</span></div>
+     <div><b>${p.to}</b><span>timeouts</span></div>
+   </div>
+   <table>${rows({'Δ vs baseline': d, 'win/loss/tie': wlt,
+       'tokens/task': p.tok.toLocaleString(), 'imputed cells': p.imputed,
+       'on frontier (all)': p.front ? 'yes' : 'no',
+       'on frontier (16 GB)': p.env===24 ? 'n/a — 24 GB' : (p.front16 ? 'yes' : 'no')})}</table>
+   ${full ? `<table>${rows(p.cfg)}</table>` : ''}`;
+}
+
+function setFocus(i) {
+  pinned = i;
+  document.querySelectorAll('.pt').forEach(g =>
+    g.classList.toggle('on', +g.dataset.i === i));
+  document.body.classList.toggle('focused', i !== null);
+  clr.style.display = i === null ? 'none' : '';
+  panel.innerHTML = i === null
+    ? '<h3>No arm selected</h3><div class=hint>Click any point to pin its configuration here. Hover to preview without pinning.</div>'
+    : card(PTS[i], true);
+  panel.appendChild(clr);
+}
+
+document.querySelectorAll('.pt').forEach(gEl => {
+  const i = +gEl.dataset.i;
+  gEl.addEventListener('click', e => { e.stopPropagation(); setFocus(pinned === i ? null : i); });
+  gEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault(); setFocus(pinned === i ? null : i); } });
+  gEl.addEventListener('mousemove', e => {
+    tip.innerHTML = card(PTS[i], true);
+    tip.style.opacity = 1;
+    // keep the tooltip on-screen near the cursor
+    const r = tip.getBoundingClientRect();
+    let x = e.clientX + 16, y = e.clientY + 16;
+    if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
+    if (y + r.height > innerHeight - 8) y = Math.max(8, innerHeight - r.height - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  gEl.addEventListener('mouseleave', () => tip.style.opacity = 0);
+});
+clr.onclick = e => { e.stopPropagation(); setFocus(null); };
+document.getElementById('plot').addEventListener('click', () => setFocus(null));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setFocus(null); });
+</script>
